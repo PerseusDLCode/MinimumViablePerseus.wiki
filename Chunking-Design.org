@@ -288,3 +288,45 @@ Key commits in =tei-tagger=:
 | =78cdd80= | Card generation working against real Perseus texts                |
 | =20af699= | CTS URN support added to Python generator                         |
 | =5ef6a40= | XSLT batch generator (=generate_chunks.xsl= + =chunker_core.xsl=) |
+
+** Corpus encoding variants
+
+The Perseus corpus includes texts from multiple contributing projects with
+different encoding practices.  The canonical Perseus texts (=canonical-greekLit=,
+=canonical-latinLit=) follow relatively consistent house style; texts ingested
+from other projects may diverge in ways that affect strategy selection.
+
+*** First Thousand Years of Greek (1st1K)
+
+Files with =1st1K= in their version identifier (e.g.
+=tlg0057.tlg069.1st1K-grc1.xml=) originate from the [[https://opengreekandlatin.github.io/First1KGreek/][Open Greek and Latin /
+First Thousand Years of Greek]] project.  Their encoding practices are not
+governed by Perseus house style.
+
+*Known variant:* =milestone unit="ed2page"=.  This non-standard unit appears
+to track the pagination of a second reference edition alongside the primary
+=<pb/>= elements — likely a Kühn page number running alongside a Loeb or
+Teubner.  Because =ed2page= is not in =StrategySelector._STRATEGIES=, these
+documents currently cause =StrategySelector.select()= to raise =ValueError=.
+
+*Current status:* unhandled.  =test_strategy.py= marks the Galen integration
+test =xfail= with =strict=True= to document this gap explicitly.
+
+*Resolution options (not yet decided):*
+
+1. Add =MilestoneStrategy(unit="ed2page")= to =_STRATEGIES=.  Simple, but
+   perpetuates the closed-vocabulary design and will need repeating for each
+   new variant discovered.
+
+2. Implement a fallback =AnyMilestoneStrategy= that matches any document
+   containing =<milestone>= elements and reads the unit from the document
+   itself.  More general, but the chunking behaviour may be inappropriate
+   for units that encode auxiliary pagination rather than primary structure.
+
+3. Introduce a per-document or per-collection configuration mechanism that
+   maps URN patterns to explicit strategy overrides, with automatic detection
+   only as a fallback.  Most flexible; most implementation work.
+
+The right choice depends on how many 1st1K (and other non-canonical) texts
+will be in scope for MVP.  This should be revisited when Milestone 1 corpus
+scope is confirmed.
