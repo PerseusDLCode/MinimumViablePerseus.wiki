@@ -42,7 +42,7 @@ Three steps, identical in the Python and XSLT implementations:
 *** Step 1 — Find top-level elements between the milestones
 
 Select all elements =>> ms1= and =<< ms2= (document-order comparison),
-then filter to those with *no ancestor also in that set*.  This prevents
+then filter to those with *no ancestor also in that set*.  This prevents, for example,
 returning =<note>= inside a =<p>= when =<p>= itself is already in the result.
 
 #+begin_src xpath
@@ -100,7 +100,7 @@ All templates receive =$stop= and =$base-urn= as *tunnel parameters*.
 | =local:extract-base-urn($root)=               | Reads =div[@type='edition']/@n=   |
 | =local:chunk-cts-range($top, $stop, $base-urn)= | Computes range URN for a chunk  |
 
-Element → HTML mapping in the base:
+Current Element → HTML mapping in the base:
 
 | TEI                       | HTML                                                         |
 |---------------------------+--------------------------------------------------------------|
@@ -113,6 +113,10 @@ Element → HTML mapping in the base:
 | =tei:note=                | =<span class="note">=                                        |
 | =tei:gap=                 | =<span class="gap">†</span>=                                 |
 | =tei:pb=, =tei:milestone= | /(suppressed)/                                               |
+
+TODO: an analysis of the Greek and Latin corpora to determine the actual core. This core set was
+derived from a few test documents. The same core element and attribute set should also form the basis
+for the core TEI schema.
 
 To extend for a TEI customization: =<xsl:import href="chunker_core.xsl"/>= and
 add or override templates.  Import precedence means your overrides automatically
@@ -245,7 +249,7 @@ points at =>>=  — a confusing diagnostic.
 
 ** Deferred work
 
-*** Sophocles hierarchical citation /(most urgent)/
+*** Hierarchical citation
 
 =tlg0011.tlg001.perseus-grc2.xml= (Sophocles /Trachiniae/) has nested
 =div[@type='textpart']= elements (episode → strophe / antistrophe → line).
@@ -272,19 +276,4 @@ for this has not yet been worked out.
 
 *** Tests
 
-No automated tests exist for the XSLT.  The Python module has a test directory
-but no substantive test cases.
-
-** Source history
-
-| Repo                                                              | Role                                                              |
-|-------------------------------------------------------------------+-------------------------------------------------------------------|
-| [[https://github.com/PerseusDLCode/tei-tagger][PerseusDLCode/tei-tagger]] | Scratchpad — full development history including XQuery explorations |
-
-Key commits in =tei-tagger=:
-
-| Commit    | What                                                              |
-|-----------+-------------------------------------------------------------------|
-| =78cdd80= | Card generation working against real Perseus texts                |
-| =20af699= | CTS URN support added to Python generator                         |
-| =5ef6a40= | XSLT batch generator (=generate_chunks.xsl= + =chunker_core.xsl=) |
+No automated tests exist.
