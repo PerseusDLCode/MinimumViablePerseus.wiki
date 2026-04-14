@@ -166,6 +166,7 @@ a static page.
 
 The natural extensions, not yet scoped, include:
 
+- /Multiple chunking schemes/ — see Open Question 6 below.
 - /Translation alignments/ — linking primary text passages to aligned
   translations, compiled from the alignment data in the Perseus corpus.
 - /Search/ — full-text search over the corpus; likely requires a
@@ -202,3 +203,31 @@ The following questions are raised for group discussion:
    entry pages, word-study pages) needs to be agreed upon before
    Milestone 1 is complete, since later milestones depend on it.  This
    should probably be addressed as part of Milestone 1 planning.
+
+6. *Multiple chunking schemes per document.* Perseus 4 allowed users to
+   switch between chunking schemes for the same text via a "View text
+   chunked by" widget — for example, Plato's /Alcibiades I/ could be
+   navigated by page or by section.  The TEI encoding supports this:
+   =tlg0059.tlg013.perseus-grc2.xml= contains =div[@type='textpart']=
+   elements, =milestone unit="section"= elements (162), and
+   =milestone unit="page"= elements (33), representing independent valid
+   chunking axes over the same content.
+
+   The current architecture assumes one chunking strategy per document:
+   =StrategySelector= returns a single strategy, =PageCompiler= compiles
+   against it, and =SiteMap= maps each URN to a single output directory.
+   Supporting multiple schemes would require:
+
+   - =StrategySelector= (or a replacement) returning multiple applicable
+     strategies per document
+   - =SiteMap= gaining a chunking-scheme dimension in output paths
+     (e.g. =greekLit/tlg0059/tlg013/perseus-grc2/by-section/= vs
+     =.../by-page/=)
+   - =BuildPipeline= iterating over (document, strategy) pairs
+   - The compiled HTML including navigation links that reference the
+     alternate chunking scheme(s)
+
+   This is deferred for now.  Milestone 1 compiles each document under
+   its primary strategy only.  See also the deferred items in
+   =Object-Model.org= and the TODO comments in =strategy.py= and
+   =site_map.py=.

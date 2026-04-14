@@ -275,3 +275,11 @@ BuildPipeline.run()
   yet designed; see separate discussion in planning notes.
 - Makefile-based incremental builds: the disk-as-intermediate-state
   design is compatible with this but it is not being implemented now.
+- *Multiple chunking strategies per document.*  Perseus 4 supported
+  user-selectable chunking schemes (e.g. by page vs. by section) for
+  texts that encode multiple valid chunking axes.  The current object
+  model assumes one strategy per document.  Supporting multiple schemes
+  would require changes to =StrategySelector=, =SiteMap=, and
+  =BuildPipeline=; see Open Question 6 in =Roadmap.org= for the full
+  analysis.  TODO comments in =strategy.py= and =site_map.py= mark the
+  specific points where the implementation would need to change.
