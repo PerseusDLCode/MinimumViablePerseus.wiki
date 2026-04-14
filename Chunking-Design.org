@@ -280,23 +280,18 @@ but no substantive test cases.
 
 ** Corpus encoding variants
 
-The Perseus corpus includes texts from multiple contributing projects with
-different encoding practices.  The canonical Perseus texts (=canonical-greekLit=,
-=canonical-latinLit=) follow relatively consistent house style; texts ingested
-from other projects may diverge in ways that affect strategy selection.
+The Perseus corpus includes texts from multiple contributing projects
+with different encoding practices, which may diverge from
+Perseus-typical patterns in ways that affect strategy selection.
 
-*** First Thousand Years of Greek (1st1K)
+An example:
 
-Files with =1st1K= in their version identifier (e.g.
-=tlg0057.tlg069.1st1K-grc1.xml=) originate from the [[https://opengreekandlatin.github.io/First1KGreek/][Open Greek and Latin /
-First Thousand Years of Greek]] project.  Their encoding practices are not
-governed by Perseus house style.
+=tlg0057.tlg069.1st1K-grc1.xml= contains milestones for different
+editions: e.g., =<milestone unit="ed1page">= and =<milestone
+unit="ed1page">=.  These markers exist in addition to =<pb/>= elements.
 
-*Known variant:* =milestone unit="ed2page"=.  This non-standard unit appears
-to track the pagination of a second reference edition alongside the primary
-=<pb/>= elements — likely a Kühn page number running alongside a Loeb or
-Teubner.  Because =ed2page= is not in =StrategySelector._STRATEGIES=, these
-documents currently cause =StrategySelector.select()= to raise =ValueError=.
+We need to decide how to handle an unknown variety of milestone
+markers when they are used to demarcate chunks.
 
 *Current status:* unhandled.  =test_strategy.py= marks the Galen integration
 test =xfail= with =strict=True= to document this gap explicitly.
