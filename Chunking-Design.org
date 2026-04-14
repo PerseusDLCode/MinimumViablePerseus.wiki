@@ -42,8 +42,9 @@ Three steps, identical in the Python and XSLT implementations:
 *** Step 1 — Find top-level elements between the milestones
 
 Select all elements =>> ms1= and =<< ms2= (document-order comparison),
-then filter to those with *no ancestor also in that set*.  This prevents
-returning =<note>= inside a =<p>= when =<p>= itself is already in the result.
+then filter to those with *no ancestor also in that set*.  This
+prevents returning, for example, a =<note>= inside a =<p>= when =<p>=
+itself is already in the result.
 
 #+begin_src xpath
 let $hits := //element()[. >> $ms1][. << $ms2]
@@ -114,6 +115,9 @@ Element → HTML mapping in the base:
 | =tei:gap=                 | =<span class="gap">†</span>=                                 |
 | =tei:pb=, =tei:milestone= | /(suppressed)/                                               |
 
+This is just a small set of elements, for testing purposes; the real core set of elements
+will be derived from the minimal TEI schema.
+
 To extend for a TEI customization: =<xsl:import href="chunker_core.xsl"/>= and
 add or override templates.  Import precedence means your overrides automatically
 win over the base.
@@ -128,7 +132,7 @@ Imports the base.  Parameters:
 | =$output-dir= | ='.'=    | Directory for output files          |
 
 Output files are named ={chunk-unit}_{@n}.html=.  An =index.json= manifest is
-also written.
+also written (see below).
 
 *Key XSLT 3 constructs used:*
 
@@ -245,15 +249,14 @@ points at =>>=  — a confusing diagnostic.
 
 ** Deferred work
 
-*** Sophocles hierarchical citation /(most urgent)/
+*** Hierarchical Citation
 
 =tlg0011.tlg001.perseus-grc2.xml= (Sophocles /Trachiniae/) has nested
 =div[@type='textpart']= elements (episode → strophe / antistrophe → line).
 The current =refsDecl= declares only flat line-number citation, erasing that
 structure.  Proper multi-level URNs (e.g. =strophe.1.3=) require:
 
-1. Confirming the correct scholarly citation conventions with classical
-   philologists
+1. Confirming the correct scholarly citation conventions
 2. Updating =refsDecl= to declare a hierarchical citation scheme
 3. Adding a =tei:div[@type='textpart']= template to =chunker_core.xsl=
 4. Extending =local:chunk-cts-range()= to handle multi-level passage references
@@ -274,20 +277,6 @@ for this has not yet been worked out.
 
 No automated tests exist for the XSLT.  The Python module has a test directory
 but no substantive test cases.
-
-** Source history
-
-| Repo                                                              | Role                                                              |
-|-------------------------------------------------------------------+-------------------------------------------------------------------|
-| [[https://github.com/PerseusDLCode/tei-tagger][PerseusDLCode/tei-tagger]] | Scratchpad — full development history including XQuery explorations |
-
-Key commits in =tei-tagger=:
-
-| Commit    | What                                                              |
-|-----------+-------------------------------------------------------------------|
-| =78cdd80= | Card generation working against real Perseus texts                |
-| =20af699= | CTS URN support added to Python generator                         |
-| =5ef6a40= | XSLT batch generator (=generate_chunks.xsl= + =chunker_core.xsl=) |
 
 ** Corpus encoding variants
 
