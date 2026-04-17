@@ -78,9 +78,7 @@ as HTML and a catalog that lets users find and navigate to texts.
 The chunking pipeline already handles a significant class of TEI
 documents.  The principal remaining work is auditing the corpus for
 encoding variants and extending the XSLT stylesheets (via =xsl:import=)
-to handle them.  The Sophocles hierarchical citation case (nested
-=div[@type='textpart']= elements) is flagged as the most urgent known
-gap; see the Chunking Design document for details.
+to handle them.
 
 At this milestone, the rendered texts are readable but the individual
 tokens are not yet linked to morphological or dictionary data.
@@ -166,7 +164,6 @@ a static page.
 
 The natural extensions, not yet scoped, include:
 
-- /Multiple chunking schemes/ — see Open Question 6 below.
 - /Translation alignments/ — linking primary text passages to aligned
   translations, compiled from the alignment data in the Perseus corpus.
 - /Search/ — full-text search over the corpus; likely requires a
@@ -188,46 +185,14 @@ The following questions are raised for group discussion:
    dependencies (Morpheus or equivalent).  Should it be confirmed as in
    scope for MVP, or deferred to a later phase?
 
-2. *Corpus scope in Milestone 1.* Should Milestone 1 target the full
-   Perseus corpus, or a well-encoded subset (e.g., Latin texts only, or
-   a single author) as an initial deployment target?
-
-3. *Dictionary scope in Milestone 2.* Which reference works are
+2. *Dictionary scope in Milestone 2.* Which reference works are
    priorities?  LSJ and Lewis & Short are the obvious candidates for
    Greek and Latin respectively.
 
-4. *Static search.* Is basic full-text search required for MVP, or is
+3. *Static search.* Is basic full-text search required for MVP, or is
    catalog-based navigation sufficient for the first deployment?
 
-5. *Stable URLs.* The URL scheme for all compiled artifacts (chunk pages,
+4. *Stable URLs.* The URL scheme for all compiled artifacts (chunk pages,
    entry pages, word-study pages) needs to be agreed upon before
    Milestone 1 is complete, since later milestones depend on it.  This
    should probably be addressed as part of Milestone 1 planning.
-
-6. *Multiple chunking schemes per document.* Perseus 4 allowed users to
-   switch between chunking schemes for the same text via a "View text
-   chunked by" widget — for example, Plato's /Alcibiades I/ could be
-   navigated by page or by section.  The TEI encoding supports this:
-   =tlg0059.tlg013.perseus-grc2.xml= contains =div[@type='textpart']=
-   elements, =milestone unit="section"= elements (162), and
-   =milestone unit="page"= elements (33), representing independent valid
-   chunking axes over the same content.
-
-   The current architecture assumes one chunking strategy per document:
-   =StrategySelector= returns a single strategy, =PageCompiler= compiles
-   against it, and =SiteMap= maps each URN to a single output directory.
-   Supporting multiple schemes would require:
-
-   - =StrategySelector= (or a replacement) returning multiple applicable
-     strategies per document
-   - =SiteMap= gaining a chunking-scheme dimension in output paths
-     (e.g. =greekLit/tlg0059/tlg013/perseus-grc2/by-section/= vs
-     =.../by-page/=)
-   - =BuildPipeline= iterating over (document, strategy) pairs
-   - The compiled HTML including navigation links that reference the
-     alternate chunking scheme(s)
-
-   This is deferred for now.  Milestone 1 compiles each document under
-   its primary strategy only.  See also the deferred items in
-   =Object-Model.org= and the TODO comments in =strategy.py= and
-   =site_map.py=.
