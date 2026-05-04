@@ -1,0 +1,54 @@
+#+options: ':nil *:t -:t ::t <:t H:3 \n:nil ^:t arch:headline
+#+options: author:t broken-links:nil c:nil creator:nil
+#+options: d:(not "LOGBOOK") date:t e:t email:nil expand-links:t f:t
+#+options: inline:t num:t p:nil pri:nil prop:nil stat:t tags:t
+#+options: tasks:t tex:t timestamp:t title:t toc:t todo:t |:t
+#+title: Perseus Editing and Publishing Framework
+#+date: <2026-05-04 Mon>
+#+author: Cliff Wulfman
+#+email: clifford.wulfman@tufts.edu
+#+language: en
+#+select_tags: export
+#+exclude_tags: noexport
+#+creator: Emacs 31.0.50 (Org mode 9.7.11)
+#+cite_export:
+
+
+
+
+* Goals
+To create a system of schemas and XSL stylesheets for the Perseus corpora.
+
+** Schemas
+The [[https://tei-c.org/guidelines/][TEI Guidelines]] define a set of XML elements and attributes to be used in encoding texts.  Although it publishes a number of schemas as examples, projects are meant to create their own schemas. (see https://tei-c.org/guidelines/customization/). Schema customization allows a project to create manageable subsets of elements, attributes, and attribute values that define and constrain the project's encoding.
+
+- Perseus Core Schema :: There should be a core schema that applies to all Perseus texts, regardless of language or genre.
+
+- Corpus- and Genre- Specific Customizations :: Different genres and corpora have different features and different encoding requirements (e.g., Greek drama; Latin poetry; etc.). Customized schemas declare editorial practice and impose constraints to simplify encoding and minimize errors.
+
+- Finer-Grained Customizations :: It should be possible to define schemas particular to texts with unusual features (e.g., Holinshed's Chronicles, or other examples or Early Modern Printed Books) or for specific editorial aims.
+
+** XSL Stylesheets
+[[https://www.w3.org/Style/XSL/][XSL]] is a powerful language for processing XML documents. Its primary use is to transform XML documents from one XML format to another -- it is most commonly used to transform XML into HTML, but it can also be used to correct, amend, or restructure existing XML documents as part of an editorial effort.
+
+We wish to create a family of XSL Transformations that can be used to generate HTML derivatives from Perseus's encoded texts.
+
+- They should correspond with Perseus's customized schemas :: templates should cover all and only the elements and attributes defined in the schemas.
+
+- They should be composable :: It should be possible to "mix and match" stylesheets to fit schema customizations.
+
+* Design
+- The templates are organized into files that correspond with the modules defined in the TEI Guidelines:  e.g., core.xsl, textstructure.xsl, linking.xsl, etc.
+
+- The templates do not cover every TEI element. Rather, they cover only the elements and attributes defined in Perseus TEI customized schemas.
+
+
+* Strategic Plan
+
+- Establish Frameworks :: create a system of schemas and transforms, with workflows to define how they should be created, maintained, and used.
+
+- Target Minimum Viable Perseus :: Work Agilely to create schemas and transforms that can be used in the MVP project.
+
+- Develop the Schemas and the Stylesheets in Tandem :: The Perseus schemas will not be created /de novo/ or /ex nihilo/. They will be developed by examining existing encodings and determining best practices.
+
+  In the process of this editorial overhaul, we anticipate developing XSL stylesheets that can be used to re-align documents into conformance with the new schemas.
