@@ -1,0 +1,254 @@
+* Two-Step Proto-Page Pipeline — Design Notes
+
+This document describes the two-step pipeline for transforming Family 1
+(hierarchical-div) TEI texts into static HTML reading pages.  Thucydides is
+the reference corpus.  The pipeline was prototyped in
+[[https://github.com/PerseusDLCode/tei-tagger][PerseusDLCode/tei-tagger]] and
+migrated into this repo on branch =76-write-proto-page-compiler=.
+
+** Motivation
+
+The existing one-step pipeline (=PageCompiler= + =driver.xsl=) couples two
+concerns that benefit from being separated:
+
+1. *Semantic extraction* — understanding TEI structure, computing CTS URNs,
+   chunking by citation unit.  This is XSLT's strength.
+2. *HTML rendering* — layout, navigation, styling.  This is where a Python
+   templating tool like Jinja2 is more accessible and easier to iterate on.
+
+Splitting the pipeline also makes the intermediate representation — the
+/proto-page/ — a first-class artifact.  Proto-pages can be inspected,
+validated, or consumed by tools other than the built-in Jinja2 renderer.
+
+** Architecture
+
+#+begin_src
+TEI source XML
+      │
+      │  python src/tools/generate_protopages.py
+      │  (or: saxon … generate_protopages.xsl)
+      ▼
+Proto-page XML (one file per chunk) + index.json
+      │
+      │  python src/tools/render_protopages.py
+      ▼
+HTML reading pages (one file per chunk)
+#+end_src
+
+Both steps are independently restartable: re-running step 2 without re-running
+step 1 is safe and cheap.
+
+** Step 1 — TEI → proto-page XML
+
+*Stylesheet:* =src/xslt/html/generate_protopages.xsl=\\
+*Python class:* =mvp.site.compilers.ProtopageCompiler=\\
+*CLI:* =python src/tools/generate_protopages.py= (console script: =generate-protopages=)
+
+*Input:* A TEI file conforming to the current Perseus encoding conventions:
+- =body/@xml:base= carries the CTS base URN
+- Citation structure declared in =encodingDesc/refsDecl/citeStructure=
+- Family 1 structure: =div[@type='book']= / =div[@type='chapter']= / =div[@type='section']=
+
+*Output:* One =chunk_{book}.{chapter}.xml= proto-page per chapter, plus =index.json=
+
+*XSLT parameters:*
+
+| Parameter    | Default | Purpose                       |
+|--------------+---------+-------------------------------|
+| =output-dir= | =.=     | Directory for output files    |
+
+*Usage:*
+
+#+begin_src bash
+# Greek text
+python src/tools/generate_protopages.py \
+    data/tlg0003.tlg001.perseus-grc2.xml \
+    /tmp/thucydides-proto
+
+# English translation
+python src/tools/generate_protopages.py \
+    data/tlg0003.tlg001.perseus-eng6.xml \
+    /tmp/thucydides-eng-proto
+
+# Direct Saxon invocation
+saxon -s:data/tlg0003.tlg001.perseus-grc2.xml \
+      -xsl:src/xslt/html/generate_protopages.xsl \
+      output-dir=/tmp/thucydides-proto
+#+end_src
+
+** Step 2 — proto-page XML → HTML
+
+*Python class:* =mvp.site.compilers.ProtopageRenderer=\\
+*CLI:* =python src/tools/render_protopages.py= (console script: =render-protopages=)
+
+*Input:* A directory produced by step 1 (proto-page XML files + =index.json=)
+
+*Output:* One =chunk_{book}.{chapter}.html= per chunk
+
+*Template:* =src/python/mvp/site/templates/chunk.html= (Jinja2).  A custom
+template directory and filename can be supplied with =--templates= and
+=--template= to override the built-in.
+
+*Usage:*
+
+#+begin_src bash
+python src/tools/render_protopages.py \
+    /tmp/thucydides-proto \
+    /tmp/thucydides-html
+
+# Custom template:
+python src/tools/render_protopages.py \
+    /tmp/thucydides-proto \
+    /tmp/thucydides-html \
+    --templates path/to/custom/templates/ \
+    --template my_chunk.html
+#+end_src
+
+The template receives a =chunk= object; see [[*The proto-page XML vocabulary][The proto-page XML vocabulary]]
+for the full data model.
+
+** The proto-page XML vocabulary
+
+The proto-page format uses *no namespace* — element names are plain, with no
+=xmlns= declarations.  This keeps lxml access simple (=root.find('meta')=
+rather than =root.find('{...}meta')=).
+
+*** Structure
+
+#+begin_src xml
+<?xml version="1.0" encoding="UTF-8"?>
+<chunk cts-urn="urn:cts:greekLit:tlg0003.tlg001.perseus-grc2:1.1"
+       prev-urn="…"
+       next-urn="urn:cts:greekLit:tlg0003.tlg001.perseus-grc2:1.2">
+
+  <meta>
+    <title>Ἱστορίαι</title>
+    <base-urn>urn:cts:greekLit:tlg0003.tlg001.perseus-grc2</base-urn>
+    <language>grc</language>
+  </meta>
+
+  <content>
+    <section n="1" cts-urn="urn:cts:greekLit:tlg0003.tlg001.perseus-grc2:1.1.1">
+      <p>Θουκυδίδης Ἀθηναῖος ξυνέγραψε τὸν πόλεμον…</p>
+    </section>
+    <section n="2" cts-urn="urn:cts:greekLit:tlg0003.tlg001.perseus-grc2:1.1.2">
+      <p>κίνησις γὰρ αὕτη μεγίστη…</p>
+    </section>
+  </content>
+</chunk>
+#+end_src
+
+*** Root element attributes
+
+| Attribute   | Always present           | Value                             |
+|-------------+--------------------------+-----------------------------------|
+| =cts-urn=   | yes                      | CTS URN for this chunk (book.chapter) |
+| =prev-urn=  | no (absent on first chunk) | CTS URN of preceding chapter    |
+| =next-urn=  | no (absent on last chunk)  | CTS URN of following chapter    |
+
+*** =<meta>= children
+
+| Element       | Value                                              |
+|---------------+----------------------------------------------------|
+| =<title>=     | Work title from =teiHeader/titleStmt/title[1]=     |
+| =<base-urn>=  | CTS base URN (= =body/@xml:base=)                  |
+| =<language>=  | BCP 47 language code from =langUsage/language[1]/@ident= |
+
+*** =<section>= attributes
+
+| Attribute  | Value                                                          |
+|------------+----------------------------------------------------------------|
+| =n=        | Section number (=div[@type='section']/@n=)                     |
+| =cts-urn=  | Full CTS URN: ={base-urn}:{book}.{chapter}.{section}=          |
+
+Each =<section>= contains one or more =<p>= elements.  Some sections in
+Thucydides contain two paragraphs; the vocabulary supports this naturally.
+
+*** Inline elements within =<p>=
+
+TEI inline elements are converted to a small, named set.  Unknown elements
+silently pass their text content through (no content is ever lost).
+
+| Proto-page element  | Attributes       | Maps from TEI                   |
+|---------------------+------------------+---------------------------------|
+| =<place key="…">=   | =key= from =@key= | =tei:placeName=                |
+| =<person key="…">=  | =key= from =@key= | =tei:persName=                 |
+| =<q>=               | —                | =tei:q=, =tei:quote=            |
+| =<del>=             | —                | =tei:del=                       |
+| =<add>=             | —                | =tei:add=                       |
+| =<gap/>=            | —                | =tei:gap=                       |
+
+=tei:milestone=, =tei:pb=, and =tei:note= are suppressed (no output, no text).
+
+*** =index.json=
+
+#+begin_src json
+{
+  "base_urn": "urn:cts:greekLit:tlg0003.tlg001.perseus-grc2",
+  "title":    "Ἱστορίαι",
+  "language": "grc",
+  "chunks": [
+    { "urn": "…:1.1", "file": "chunk_1.1.xml", "book": "1", "chapter": "1" },
+    { "urn": "…:1.2", "file": "chunk_1.2.xml", "book": "1", "chapter": "2" },
+    …
+  ]
+}
+#+end_src
+
+Step 2 reads =index.json= to discover and order chunks; it does not scan the
+directory.
+
+** Design decisions
+
+*Chunk at the chapter level.*  Thucydides has 8 books, 917 chapters, and
+thousands of sections.  Book-level chunks are too coarse for a reading page;
+section-level is a single paragraph.  Chapter is the natural reading unit —
+the same granularity Perseus 4 used.
+
+*No namespace in proto-page XML.*  The namespace would add correctness without
+adding value in this experimental context.  If the vocabulary is eventually
+schema-validated, adding =xmlns="http://perseus.tufts.edu/ns/chunk/1.0"= is a
+one-line change in the XSLT and one constant in the Python.
+
+*Navigation URNs on the chunk root, not in =<meta>=.*  =prev-urn= and
+=next-urn= are structural metadata about the chunk's position in the sequence;
+they belong on the root element alongside =cts-urn=, not buried in =<meta>=.
+Absent when there is no predecessor / successor (first and last chunks).
+
+*HTML filenames derived from the CTS passage component.*  =chunk_1.1.html=
+comes from the =:1.1= passage of the URN.  Both step 1 (the XML filename) and
+step 2 (the HTML filename) use the same derivation, so the two directories
+stay in sync without the steps needing to communicate beyond =index.json=.
+
+*=index.json= drives step 2, not directory scanning.*  This preserves document
+order (guaranteed by the XSLT =xsl:iterate=) and avoids filesystem sort-order
+surprises on different platforms.
+
+*Template name is a constructor parameter.*  =ProtopageRenderer= accepts both
+a =template_dir= and a =template_name= (default: =chunk.html=), so the UI team
+can supply any template without subclassing or forking the renderer.
+
+** Open questions for team review
+
+1. *Vocabulary completeness.*  The inline element set (=place=, =person=, =q=,
+   =del=, =add=, =gap=) was derived from the Thucydides texts.  Other Family 1
+   texts will have additional elements.  What should the canonical inline
+   vocabulary be?  Should it be derived from the Perseus TEI schema?
+
+2. *Namespace.*  Should we adopt a namespace now, or keep the no-namespace
+   convention for proto-page files throughout the experiment?
+
+3. *Chunking level.*  Chapter is right for Thucydides.  How should the chunk
+   unit be determined for other Family 1 texts?  Options: explicit configuration
+   per text, heuristic from =citeStructure= depth, or a default "one level above
+   the leaf citation unit."
+
+4. *=index.json= schema.*  The current fields are minimal (=urn=, =file=,
+   =book=, =chapter=).  Does step 2 (or any downstream consumer) need
+   additional fields — e.g., section count, first/last section URN for range
+   display?
+
+5. *Template ownership.*  The built-in =chunk.html= template is intentionally
+   minimal.  Who owns the template going forward, and where should it live?
+   The =--templates= / =--template= overrides make it possible to keep
+   templates in a separate repository.
