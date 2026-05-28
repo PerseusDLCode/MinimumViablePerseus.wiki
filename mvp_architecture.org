@@ -1,27 +1,8 @@
 # -*- lexical-binding: t; -*-
-#+TITLE: Minimum Viable Perseus: An Architectural Statement
+#+TITLE: MVP Three-Layered Architecture
 #+DATE: <2026-05-25 Mon>
 #+AUTHOR: Cliff Wulfman
 #+OPTIONS: toc:nil num:nil
-
-* Introduction
-We are two months into a concentrated effort to replace Perseus P4
-with a static website so that the old system may be retired and its
-servers decommissioned.  Because the need is urgent, the approach is
-pragmatic: we have dubbed it Minimum Viable Perseus to emphasize its
-limited scope.
-
-MVP is not a next-generation research platform.  It is a system that
-is maintainable and deployable — one that preserves access
-to Perseus's digital library of classical texts while the longer-term
-development of Perseus 6 proceeds.
-
-Until now, MVP's architecture has not been explicitly defined,
-however, and that lack of explicit definition is hampering
-development, introducing tension, and threatening timely deployment.
-This document attempts to define that architecture, its layers, and
-its boundaries, so that development can proceed without delay.
-
 
 * The Three Layers
 
@@ -105,15 +86,6 @@ comprises:
   according to the document's structural declarations.
 - *Catalog pages* — browsable lists of available texts.
 
-HTML generation from TEI source uses XSLT 3.0 stylesheets.  This is
-not an incidental implementation choice.  XSLT is a declarative,
-tree-pattern language designed precisely for transforming XML
-documents; it is well-suited to the task, well-standardized, and
-supported by robust tooling.  The stylesheet family is
-organized as a driver with importable chunkers and element-rendering
-modules, allowing customization per schema or document type without
-forking the core logic.
-
 The Views layer is responsible for:
 
 - Orchestrating compilation (the build pipeline and compiler
@@ -134,25 +106,3 @@ they need: surface forms, positions, and anchors into the source XML.
 The NLP pipeline consumes those indexes and writes annotation files
 back to the annotation store.  The Views compiler reads from the
 annotation store when generating pages.
-
-The NLP pipeline is entirely separate from both Corpus and View
-layers. It requires no access to the encoded texts (XML) or knowledge
-of XSLT. This separation is not a limitation; it is a design virtue.
-It means that the NLP work can evolve — new models, new tools, new
-annotation types — without requiring changes to the compiler.  It
-means that the compiler can be built, tested, and deployed
-independently of whether any particular analysis has been run.  And it
-means that different people can own different layers without
-constantly tripping over each other's code.
-
-
-* Concluding Thoughts
-
-After almost ten years of tantalizing prototypes that stalled for lack
-of development resources, a working, deployable Perseus is necessary —
-not exciting, but necessary. With less than a month before our first
-major milestone, we are all feeling the stress of self-imposed
-constraint. Minimum Viable Perseus will undoubtedly disappoint and
-underwhelm on first release. But without purposeful, cordial, and
-collaborative work toward that common goal, we run the real risk of
-seeing Perseus disappear from the web entirely.
