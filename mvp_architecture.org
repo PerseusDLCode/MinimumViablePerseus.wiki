@@ -1,0 +1,158 @@
+# -*- lexical-binding: t; -*-
+#+TITLE: Minimum Viable Perseus: An Architectural Statement
+#+DATE: <2026-05-25 Mon>
+#+AUTHOR: Cliff Wulfman
+#+OPTIONS: toc:nil num:nil
+
+* Introduction
+We are two months into a concentrated effort to replace Perseus P4
+with a static website so that the old system may be retired and its
+servers decommissioned.  Because the need is urgent, the approach is
+pragmatic: we have dubbed it Minimum Viable Perseus to emphasize its
+limited scope.
+
+MVP is not a next-generation research platform.  It is a system that
+is maintainable and deployable — one that preserves access
+to Perseus's digital library of classical texts while the longer-term
+development of Perseus 6 proceeds.
+
+Until now, MVP's architecture has not been explicitly defined,
+however, and that lack of explicit definition is hampering
+development, introducing tension, and threatening timely deployment.
+This document attempts to define that architecture, its layers, and
+its boundaries, so that development can proceed without delay.
+
+
+* The Three Layers
+
+MVP is organized around three layers: *Corpus*, *Annotations*, and
+*Views*.  Each layer has a clearly bounded responsibility; each
+depends on the layer below it but not on the layer above.
+
+** Corpus
+
+The Corpus layer models the Perseus textual holdings and provides the
+code infrastructure for working with them programmatically.
+
+Perseus's texts are organized as a hierarchy of collections, following
+the Canonical Text Services (CTS) URN architecture
+(collection->textgroup->work->edition) , and the Corpus
+layer is responsible for modeling it faithfully: traversing the file
+system, parsing metadata, resolving identifiers.
+
+The Corpus layer also models the internal structure of individual
+encoded documents — the =<div>= hierarchies and =<milestone>=
+elements that represent intellectual divisions; the =<refsDecl>= and
+=<citeStructure>= declarations that describe how those divisions
+correspond to traditional citation schemes.  This model is what makes
+it possible to reason about documents, to chunk them, and to
+generate navigation from them.
+
+The Corpus layer produces no output artifacts.  It is infrastructure:
+the programmatic face of the library.  It is infrastructure in need of
+considerable repair, however. Some of Perseus's TEI documents are no
+longer valid XML; most do not conform with any extant schema; many use
+TEI features imprecisely or have accumulated encoding decisions that
+were made under constraints no longer operative. Not all encoding
+amelioration is on the MVP critical path, but some, like establishing
+a consistent citation surface, is.
+
+** Annotations
+
+The Annotations layer models the scholarly apparatus that accumulates
+around encoded texts: morphological and syntactic analyses; lexical
+glosses; citations linking passages in one text to passages in
+another; and other forms of structured commentary.
+
+Annotations are *stand-alone data* — they are not embedded in the
+source TEI documents.  An annotation identifies the text passage it
+describes (via CTS URN), specifies its type, and carries its content.
+This design keeps the source texts clean and allows annotations from
+different producers — NLP pipelines, manual scholarly editing,
+third-party lexica — to coexist and be updated independently.
+
+The Annotations layer defines:
+
+- The data formats in which annotations are represented (JSON index
+  files at present; a more principled schema is a near-term goal).
+- The interfaces by which annotation producers write annotations and
+  annotation consumers read them.
+- The code for reading and writing annotation stores.
+
+The NLP pipeline — tokenization, lemmatization, morphological
+tagging, syntactic parsing — is an *annotation producer*.  It takes
+encoded text as input and produces annotation data as output.  Its
+output format is the Annotations layer's interface; its internal
+implementation (Python, SpaCy, Stanza, or any future tool) is its own
+concern.  MVP does not prescribe or constrain it.
+
+Similarly, the resolution of traditional citations to CTS URNs is an
+annotation process.
+
+** Views
+
+The Views layer is the compiler: it takes Corpus data and Annotation
+data as inputs and produces output artifacts that can be served to
+users.
+
+The primary output of Minimum Viable Perseus is a *static website*: a
+collection of interlinked HTML pages that can be served by a simple
+HTTP server with no backend application or database.  The static site
+comprises:
+
+- *Reader pages* — individual text passages rendered as a
+  three-column layout (navigation, text, annotations), chunked
+  according to the document's structural declarations.
+- *Catalog pages* — browsable lists of available texts.
+
+HTML generation from TEI source uses XSLT 3.0 stylesheets.  This is
+not an incidental implementation choice.  XSLT is a declarative,
+tree-pattern language designed precisely for transforming XML
+documents; it is well-suited to the task, well-standardized, and
+supported by robust tooling.  The stylesheet family is
+organized as a driver with importable chunkers and element-rendering
+modules, allowing customization per schema or document type without
+forking the core logic.
+
+The Views layer is responsible for:
+
+- Orchestrating compilation (the build pipeline and compiler
+  abstractions).
+- Chunking strategy selection and execution.
+- XSLT transformation.
+- Citation-index and navigation-link wiring.
+- Integration of annotation data into rendered pages.
+- Site map and output path management.
+
+
+** The Interface Between Layers
+
+The boundary between Annotations and Views is the most important
+interface in the system.  At present, the Corpus layer produces *word
+indexes* and *chunk indexes* — JSON documents that give NLP tools what
+they need: surface forms, positions, and anchors into the source XML.
+The NLP pipeline consumes those indexes and writes annotation files
+back to the annotation store.  The Views compiler reads from the
+annotation store when generating pages.
+
+The NLP pipeline is entirely separate from both Corpus and View
+layers. It requires no access to the encoded texts (XML) or knowledge
+of XSLT. This separation is not a limitation; it is a design virtue.
+It means that the NLP work can evolve — new models, new tools, new
+annotation types — without requiring changes to the compiler.  It
+means that the compiler can be built, tested, and deployed
+independently of whether any particular analysis has been run.  And it
+means that different people can own different layers without
+constantly tripping over each other's code.
+
+
+* Concluding Thoughts
+
+After almost ten years of tantalizing prototypes that stalled for lack
+of development resources, a working, deployable Perseus is necessary —
+not exciting, but necessary. With less than a month before our first
+major milestone, we are all feeling the stress of self-imposed
+constraint. Minimum Viable Perseus will undoubtedly disappoint and
+underwhelm on first release. But without purposeful, cordial, and
+collaborative work toward that common goal, we run the real risk of
+seeing Perseus disappear from the web entirely.
