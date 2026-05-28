@@ -1,41 +1,12 @@
-* Perseus6 Object Model — Design Document
+* MVP Object Model — Design Document
+
+*2026-05-28: This document is out of date.*
 
 #+date: 2026-04-12
 #+author: Clifford Wulfman
 
-This document describes the object model for the Perseus6 MVP build
-pipeline.  It is a living document; revisions should be committed to
+This document describes the object model for the MVP. It is a living document; revisions should be committed to
 the wiki as the design evolves.
-
-** Design Principles
-
-*** Command pattern, not function pattern
-
-Perseus6's compiler objects are /agents/ that produce artifacts; they
-are not functions that transform inputs into outputs.  This distinction
-is deliberate and should be maintained throughout the implementation.
-
-A compiler receives a document and an output location, writes its
-artifacts to disk, and returns =None= on success or raises an exception
-on failure.  The return value is confirmation; the artifacts are the
-output.  This is analogous to a Makefile recipe: success is evidenced
-by the target file on disk, not by a return value.
-
-This design has an important practical consequence: pipeline stages are
-/independently restartable/.  If the catalog compilation fails, the
-chunk HTML files already on disk do not need to be regenerated.  Each
-stage can inspect the disk to determine what work remains.
-
-*** Disk as intermediate state
-
-Data flows between pipeline stages via the filesystem, not via in-memory
-data structures.  The XSLT chunking pipeline writes =index.json= manifest
-files to disk; later pipeline stages read those files back in when they
-need to reason about chunk structure.
-
-This means pipeline stages are loosely coupled: each stage depends on
-the /artifacts/ of prior stages, not on their in-memory objects.  A
-future Make-based build system would be a natural fit for this architecture.
 
 *** Separation of concerns
 
