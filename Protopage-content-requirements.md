@@ -66,3 +66,36 @@ I have templates ready to go that can handle the nesting.
 
 
 ## Required for the dictionary view
+
+The Scaife Reader currently uses this structure:
+
+```
+Entry {
+  headword: string
+  data: {
+    senses: Array<Sense>
+  }
+}
+
+Citation {
+  data: { 
+    ref: string
+  }
+  urn: string
+}
+
+Sense {
+  children: Array<Sense>
+  citations: Array<Citation>
+  definition: string
+  label: Nullable<string>
+  urn: string
+}
+```
+
+I believe the `data` field is indirection from GraphQL. I like it, as it gives us a layer where we can add information without
+needing to change the underlying "type" (in a loose sense) of the object; but we can drop it and make its properties top-level
+instead if desired.
+
+Ultimately, we need a list of `Entry` objects with the same information (keys can be changed, obviously) as described above.
+Based on the demo this afternoon (2026-05-28), I think we already have what we need in the new Morpheus server.
